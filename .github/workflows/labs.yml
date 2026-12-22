@@ -64,3 +64,9 @@ jobs:
           CI_COMMIT_SHA: ${{ github.sha }}
       - name: Check published manifest
         run: docker buildx imagetools inspect ghcr.io/arseniiantonian/cloud-labs:${{ github.sha }}
+      - name: Export the same image for offline use
+        run: docker save ghcr.io/arseniiantonian/cloud-labs:${{ github.sha }} | gzip > campus-backend.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campus-backend
+          path: campus-backend.tar.gz
