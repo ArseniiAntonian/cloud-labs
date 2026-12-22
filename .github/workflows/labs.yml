@@ -1,0 +1,66 @@
+name: Cloud labs
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '05-design/**'
+      - '**/*.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install PyYAML
+      - run: python 07-ci/run_job.py verify
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL persistence
+        run: sh 03-docker/test.sh
+      - name: RabbitMQ routing and DLQ
+        run: sh 06-rabbitmq/test.sh
+      - if: always()
+        run: |
+          docker compose -f 03-docker/docker-compose.yml logs --tail 20
+          docker compose -f 06-rabbitmq/compose.yaml logs --tail 20
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - run: sh 04-kubernetes/deploy.sh
+      - if: failure()
+        run: kubectl -n campus describe pods
+
+  publish:
+    needs: [verify, compose, kubernetes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install PyYAML
+      - name: Build and push
+        run: python 07-ci/run_job.py publish
+        env:
+          CI_REGISTRY: ghcr.io
+          CI_REGISTRY_USER: ${{ github.actor }}
+          CI_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          CI_REGISTRY_IMAGE: ghcr.io/arseniiantonian/cloud-labs
+          CI_PROJECT_URL: ${{ github.server_url }}/${{ github.repository }}
+          CI_COMMIT_SHA: ${{ github.sha }}
+      - name: Check published manifest
+        run: docker buildx imagetools inspect ghcr.io/arseniiantonian/cloud-labs:${{ github.sha }}

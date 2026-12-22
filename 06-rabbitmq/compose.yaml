@@ -1,0 +1,32 @@
+name: campus-math
+x-client: &client
+  build: .
+  environment:
+    BROKER_HOST: broker
+    BROKER_PASSWORD: ${BROKER_PASSWORD:-local-demo}
+  depends_on:
+    broker:
+      condition: service_healthy
+  restart: on-failure
+services:
+  broker:
+    image: rabbitmq:4-alpine
+    hostname: broker
+    environment:
+      RABBITMQ_DEFAULT_USER: campus
+      RABBITMQ_DEFAULT_PASS: ${BROKER_PASSWORD:-local-demo}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+    volumes:
+      - messages:/var/lib/rabbitmq
+  producer:
+    <<: *client
+    command: ["python", "-u", "producer.py"]
+  consumer:
+    <<: *client
+    command: ["python", "-u", "consumer.py"]
+volumes:
+  messages: {}

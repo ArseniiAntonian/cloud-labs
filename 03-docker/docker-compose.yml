@@ -1,0 +1,34 @@
+name: campus-tasks
+services:
+  db:
+    build: ./db
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-demo}
+    volumes:
+      - tasks:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "student", "-d", "campus", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build: ./api
+    environment:
+      PGHOST: db
+      PGUSER: student
+      PGPASSWORD: ${DB_PASSWORD:-local-demo}
+      PGDATABASE: campus
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18083:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/tasks',timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  tasks: {}
