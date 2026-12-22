@@ -1,7 +1,5 @@
 # CourseSeat · English narration
 
-The video uses synthetic English speech.
-
 ## The last seat
 
 Imagine two students clicking reserve for the last seat in a workshop. Both screens show one available place. How can we guarantee that only one student gets a confirmation? Course Seat is a campus booking system. Students browse workshops, reserve or cancel a seat, and receive a notification. A confirmed booking must survive even if the notification service is offline.
