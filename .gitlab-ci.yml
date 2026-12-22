@@ -23,5 +23,5 @@ publish:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-    - docker build --label "org.opencontainers.image.source=$CI_PROJECT_URL" -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" 04-kubernetes/backend
+    - docker buildx build --load --provenance=false --label "org.opencontainers.image.source=$CI_PROJECT_URL" -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" 04-kubernetes/backend
     - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
